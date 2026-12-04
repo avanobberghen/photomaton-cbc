@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon portrait CBC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#14171c;--mute:#5b6270;--line:#e3e6eb;--panel:#f5f6f8;--bureau:#2148a8;--comite:#7a4bc0;--evenements:#d22a6c;--sportive:#14955a;--moniteurs:#ee6a1f;--c:var(--bureau)}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--ink:#eef0f3;--mute:#a3aab6;--line:#2a2e35;--panel:#1b1e23}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.scarf{display:flex;height:8px}.scarf i{flex:1}
+main{max-width:520px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right))}
+h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.sub{color:var(--mute);margin:4px 0 16px}
+.stage{position:relative;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:#0d0f12}
+.stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage video{transform:scaleX(-1)}
+.stage.result{background:var(--c)}
+.stage.result img{object-position:center bottom}
+.guide{position:absolute;inset:0;pointer-events:none}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:24px;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:600 17px Barlow,sans-serif;border:0;border-radius:12px;padding:14px 18px;min-height:52px;background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn:disabled{opacity:.5}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+details{margin-top:16px}summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.shutter{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.35);cursor:pointer}
+.shutter:active{background:#fff}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.status{font-size:15px;color:var(--mute);min-height:1.5em;margin:10px 0 0}
+label.f{display:block;font-weight:600;margin-top:16px}
+input[type=text],select{display:block;width:100%;font:17px Barlow,sans-serif;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:500}
+.chk input{width:20px;height:20px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0}
+.card-name{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin-top:10px}
+.done{padding:20px;border-radius:14px;background:var(--panel);margin-top:16px}
+.err{color:#c62828}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="scarf" aria-hidden="true"><i style="background:var(--bureau)"></i><i style="background:var(--comite)"></i><i style="background:var(--evenements)"></i><i style="background:var(--sportive)"></i><i style="background:var(--moniteurs)"></i></div>
+<main>
+  <h1>Mon portrait pour le trombinoscope</h1>
+  <p class="sub">Chouet'Bike Club · 1 minute, depuis votre téléphone</p>
+
+  <!-- Étape 1 : photo -->
+  <section id="step1">
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <svg class="guide" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true"><path fill="rgba(0,0,0,.4)" fill-rule="evenodd" d="M0 0H400V500H0Z M95 200a105 135 0 1 0 210 0a105 135 0 1 0 -210 0Z"/><ellipse cx="200" cy="200" rx="105" ry="135" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 8" opacity=".8"/></svg>
+      <div class="msg" id="camMsg">Ouverture de la caméra…</div>
+      <button class="shutter" id="shutter" aria-label="Prendre la photo" hidden></button>
+    </div>
+    <p class="status" id="tip">Placez votre visage dans l'ovale, devant un fond simple, bien éclairé de face.</p>
+    <div class="row">
+      <button class="btn" id="openCam">Ouvrir la caméra</button>
+      <label class="btn ghost file">Utiliser une photo existante<input type="file" id="pick" accept="image/*"></label>
+    </div>
+  </section>
+
+  <!-- Étape 2 : résultat + infos -->
+  <section id="step2" hidden>
+    <div class="stage result" id="result"><div class="msg">Détourage…</div></div>
+    <div class="card-name" id="cardName"></div>
+    <p class="status" id="status"></p>
+    <label class="chk"><input type="checkbox" id="keepBg"> Garder le fond d'origine</label>
+    <form id="form">
+      <label class="f">Prénom et nom<input type="text" id="nom" required autocomplete="name"></label>
+      <label class="f">Poste au club<input type="text" id="poste" list="postes" required placeholder="ex. Trésorière" autocomplete="off"><datalist id="postes"></datalist></label>
+      <details id="more"><summary>Pôle et autres rôles (facultatif)</summary>
+      <label class="f">Pôle principal<select id="pole"></select></label>
+      <fieldset><legend>Je fais aussi partie de</legend><div id="autres"></div></fieldset>
+      </details>
+      <p class="status err" id="err"></p>
+      <button class="btn" type="submit" id="send">Valider et envoyer</button>
+      <div class="row"><button class="btn ghost" type="button" id="retake">Reprendre la photo</button><button class="btn ghost" type="button" id="dl">Télécharger</button></div>
+    </form>
+  </section>
+
+  <!-- Étape 3 : merci -->
+  <section id="step3" hidden>
+    <div class="done"><h2 style="margin:0 0 6px;font:700 28px 'Barlow Condensed',sans-serif">Merci !</h2><p id="doneMsg" style="margin:0"></p></div>
+    <p><button class="btn ghost" id="again">Faire un autre portrait</button></p>
+  </section>
+</main>
+
+<script>
+// ====== RÉGLAGES (à modifier par l'organisateur) ======
+const CONFIG = {
+  // Adresse du script Google (voir LISEZMOI.md). Laisser vide pour envoyer via le partage du téléphone.
+  endpoint: '',
+  // Code partagé vérifié par le script Google (évite les envois indésirables).
+  code: 'chouette2026',
+  // Adresse affichée si le partage n'est pas possible (email ou numéro WhatsApp).
+  contact: ''
+};
+// ======================================================
+{
+const POLES=[
+  {id:'bureau',nom:'Bureau',c:'var(--bureau)'},
+  {id:'comite',nom:'Comité',c:'var(--comite)'},
+  {id:'evenements',nom:'Organisation des événements',c:'var(--evenements)'},
+  {id:'sportive',nom:'Commission sportive',c:'var(--sportive)'},
+  {id:'moniteurs',nom:'Moniteurs',c:'var(--moniteurs)'}
+];
+const POSTES=['Président','Vice-président','Secrétaire','Trésorière','Responsable organisation des événements','Membre du comité','Moniteur'];
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let stream=null,src=null,png=null,pngUrl=null;
+
+$('postes').innerHTML=POSTES.map(p=>`<option value="${esc(p)}">`).join('');
+$('pole').innerHTML=POLES.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('');
+$('autres').innerHTML=POLES.map(p=>`<label class="chk"><input type="checkbox" value="${p.id}"> ${esc(p.nom)}</label>`).join('');
+const color=()=>document.documentElement.style.setProperty('--c',POLES.find(p=>p.id===$('pole').value).c);
+$('pole').addEventListener('change',color);
+$('poste').addEventListener('change',()=>{const f=$('poste').value.toLowerCase();const m=/président|secrétaire|trésori/.test(f)?'bureau':/événement|evenement/.test(f)?'evenements':/comité|comite/.test(f)?'comite':/moniteur|monitrice/.test(f)?'moniteurs':null;if(m){$('pole').value=m;color()}});
+$('nom').addEventListener('input',()=>$('cardName').textContent=$('nom').value);
+color();
+
+// ---------- Caméra ----------
+async function openCam(){
+  $('camMsg').textContent='Autorisez l\'accès à la caméra…';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1600}},audio:false});
+    $('video').srcObject=stream;$('camMsg').hidden=true;$('shutter').hidden=false;$('openCam').hidden=true;
+  }catch(e){$('camMsg').textContent='Caméra indisponible. Utilisez « Choisir une photo » : votre téléphone proposera l\'appareil photo.'}
+}
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('shutter').hidden=true;$('openCam').hidden=false;$('camMsg').hidden=false;$('camMsg').textContent='Appuyez sur « Ouvrir la caméra »'}
+if(navigator.mediaDevices?.getUserMedia)openCam();else $('camMsg').textContent='Utilisez le bouton ci-dessous : votre téléphone proposera l\'appareil photo.';
+$('openCam').addEventListener('click',openCam);
+$('shutter').addEventListener('click',()=>{
+  const v=$('video');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(v,0,0);stopCam();useImage(c);
+});
+$('pick').addEventListener('change',async e=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  try{const b=await createImageBitmap(f);useImage(b)}catch{$('tip').textContent='Format non lu par le navigateur. Essayez une photo JPEG ou PNG.'}
+});
+
+// ---------- Détourage (MediaPipe, dans le téléphone, rien n'est envoyé) ----------
+let segP=null;
+function getSeg(){
+  if(segP)return segP;
+  segP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=MP+'selfie_segmentation.js';s.crossOrigin='anonymous';
+    s.onload=async()=>{try{const seg=new SelfieSegmentation({locateFile:f=>MP+f});seg.setOptions({modelSelection:0});await seg.initialize();res(seg)}catch(e){rej(e)}};
+    s.onerror=()=>rej(new Error('script'));document.head.appendChild(s)});
+  segP.catch(()=>{segP=null});return segP;
+}
+const segment=(seg,cv)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('timeout')),25000);seg.onResults(r=>{clearTimeout(t);res(r.segmentationMask)});seg.send({image:cv}).catch(e=>{clearTimeout(t);rej(e)})});
+function toCanvas(img,max=1100){const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+function frame(s,box){
+  const W=s.width,H=s.height;let cw,cx,top;
+  if(box){cw=Math.min(W,(box.x1-box.x0)*1.15);cx=(box.x0+box.x1)/2;top=box.y0-cw*1.25*0.07}else{cw=Math.min(W,H*0.8);cx=W/2;top=H*0.05}
+  const ch=cw*1.25,x=Math.max(0,Math.min(W-cw,cx-cw/2)),y=Math.max(0,Math.min(Math.max(0,H-ch),top));
+  const o=document.createElement('canvas');o.width=800;o.height=1000;
+  o.getContext('2d').drawImage(s,x,y,cw,Math.min(ch,H-y),0,0,800,1000*Math.min(1,(H-y)/ch));return o;
+}
+async function render(){
+  const s=toCanvas(src);let out;
+  $('result').innerHTML='<div class="msg">Détourage en cours…</div>';
+  if($('keepBg').checked){out=frame(s,null);$('status').textContent='Fond d\'origine conservé.'}
+  else try{
+    $('status').textContent='Suppression du fond (quelques secondes la première fois)…';
+    const seg=await getSeg(),mask=await segment(seg,s);
+    const c=document.createElement('canvas');c.width=s.width;c.height=s.height;const g=c.getContext('2d');
+    g.drawImage(mask,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height),a=d.data;
+    let x0=c.width,y0=c.height,x1=0,y1=0;
+    for(let i=0;i<a.length;i+=4){const v=Math.max(0,Math.min(255,(a[i+3]-90)*2.4));a[i]=a[i+1]=a[i+2]=255;a[i+3]=v;
+      if(v>60){const p=i/4,x=p%c.width,y=(p/c.width)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    if(x1<=x0)throw new Error('vide');
+    g.putImageData(d,0,0);g.globalCompositeOperation='source-in';g.drawImage(s,0,0);
+    out=frame(c,{x0,y0,x1,y1});$('status').textContent='Fond supprimé. Le résultat vous plaît ?';
+  }catch(e){out=frame(s,null);$('status').textContent='Le fond n\'a pas pu être supprimé sur cet appareil : la photo garde son fond, l\'organisateur pourra le retirer.'}
+  png=await new Promise(r=>out.toBlob(r,'image/png'));
+  if(pngUrl)URL.revokeObjectURL(pngUrl);pngUrl=URL.createObjectURL(png);
+  $('result').innerHTML=`<img src="${pngUrl}" alt="Votre portrait">`;
+}
+function useImage(img){src=img;$('step1').hidden=true;$('step2').hidden=false;$('keepBg').checked=false;render();window.scrollTo(0,0)}
+$('keepBg').addEventListener('change',render);
+$('retake').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidden=false;openCam()});
+
+// ---------- Envoi ----------
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function info(){
+  const pole=$('pole').value;
+  return {nom:$('nom').value.trim(),poste:$('poste').value.trim(),pole,autres:[...$('autres').querySelectorAll('input:checked')].map(c=>c.value).filter(v=>v!==pole)};
+}
+// Nom de fichier lisible par le trombinoscope : CBC__Nom__Poste__pole+autres.png
+const fname=d=>`CBC__${slug(d.nom)}__${slug(d.poste)}__${[d.pole,...d.autres].join('+')}.png`;
+function download(d){const a=document.createElement('a');a.href=pngUrl;a.download=fname(d);document.body.appendChild(a);a.click();a.remove()}
+$('dl').addEventListener('click',()=>{const d=info();if(d.nom&&png)download(d)});
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='';
+  const d=info();if(!d.nom||!d.poste){$('err').textContent='Indiquez votre nom et votre poste.';return}
+  if(!png){$('err').textContent='La photo n\'est pas prête.';return}
+  $('send').disabled=true;
+  try{
+    if(CONFIG.endpoint){
+      await fetch(CONFIG.endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({...d,code:CONFIG.code,filename:fname(d),image:await b64(png)})});
+      finish('Votre portrait a été envoyé à l\'organisateur.');
+    }else{
+      const file=new File([png],fname(d),{type:'image/png'});
+      if(navigator.canShare?.({files:[file]})){
+        await navigator.share({files:[file],title:'Portrait CBC',text:`Portrait pour le trombinoscope CBC : ${d.nom}, ${d.poste}`});
+        finish('Vérifiez que le message est bien parti vers l\'organisateur.');
+      }else{
+        download(d);
+        finish('Votre portrait a été téléchargé. Envoyez ce fichier à l\'organisateur'+(CONFIG.contact?` : ${CONFIG.contact}`:'')+'.');
+      }
+    }
+  }catch(err){
+    if(err?.name==='AbortError'){$('err').textContent='Envoi annulé.'}
+    else $('err').textContent='L\'envoi n\'a pas abouti. Vérifiez votre connexion et réessayez, ou utilisez « Télécharger ».';
+  }finally{$('send').disabled=false}
+});
+function finish(t){$('doneMsg').textContent=t;$('step2').hidden=true;$('step3').hidden=false;window.scrollTo(0,0)}
+$('again').addEventListener('click',()=>{$('form').reset();$('cardName').textContent='';color();$('step3').hidden=true;$('step1').hidden=false;openCam()});
+}
+</script>
+</body>
+</html>
