@@ -70,7 +70,6 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0}
     <div class="stage result" id="result"><div class="msg">Détourage…</div></div>
     <div class="card-name" id="cardName"></div>
     <p class="status" id="status"></p>
-    <label class="chk"><input type="checkbox" id="keepBg"> Garder le fond d'origine</label>
     <form id="form">
       <label class="f">Prénom et nom<input type="text" id="nom" required autocomplete="name"></label>
       <fieldset><legend>Mon rôle au club (plusieurs choix possibles)</legend><div id="roles"></div></fieldset>
@@ -166,8 +165,7 @@ function frame(s,box){
 async function render(){
   const s=toCanvas(src);let out;
   $('result').innerHTML='<div class="msg">Détourage en cours…</div>';
-  if($('keepBg').checked){out=frame(s,null);$('status').textContent='Fond d\'origine conservé.'}
-  else try{
+  try{
     $('status').textContent='Suppression du fond (quelques secondes la première fois)…';
     const seg=await getSeg(),mask=await segment(seg,s);
     const c=document.createElement('canvas');c.width=s.width;c.height=s.height;const g=c.getContext('2d');
@@ -183,8 +181,7 @@ async function render(){
   if(pngUrl)URL.revokeObjectURL(pngUrl);pngUrl=URL.createObjectURL(png);
   $('result').innerHTML=`<img src="${pngUrl}" alt="Votre portrait">`;
 }
-function useImage(img){src=img;$('step1').hidden=true;$('step2').hidden=false;$('keepBg').checked=false;render();window.scrollTo(0,0)}
-$('keepBg').addEventListener('change',render);
+function useImage(img){src=img;$('step1').hidden=true;$('step2').hidden=false;render();window.scrollTo(0,0)}
 $('retake').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidden=false;openCam()});
 
 // ---------- Envoi ----------
