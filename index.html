@@ -14,6 +14,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,sy
 .scarf{display:flex;height:8px}.scarf i{flex:1}
 main{max-width:520px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left)) calc(32px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right))}
 h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.head{display:flex;align-items:center;gap:14px}.head img{width:64px;height:auto;flex:none}
 .sub{color:var(--mute);margin:4px 0 16px}
 .stage{position:relative;aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:#0d0f12}
 .stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -46,7 +47,7 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0}
 <body>
 <div class="scarf" aria-hidden="true"><i style="background:var(--bureau)"></i><i style="background:var(--comite)"></i><i style="background:var(--evenements)"></i><i style="background:var(--sportive)"></i><i style="background:var(--moniteurs)"></i></div>
 <main>
-  <h1>Mon portrait pour le trombinoscope</h1>
+  <div class="head"><img src="logo-cbc.png" alt="Logo du Chouet'Bike Club" width="64" height="71"><h1>Mon portrait pour le trombinoscope</h1></div>
   <p class="sub">Chouet'Bike Club · 1 minute, depuis votre téléphone</p>
 
   <!-- Étape 1 : photo -->
@@ -72,14 +73,10 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0}
     <label class="chk"><input type="checkbox" id="keepBg"> Garder le fond d'origine</label>
     <form id="form">
       <label class="f">Prénom et nom<input type="text" id="nom" required autocomplete="name"></label>
-      <label class="f">Poste au club<input type="text" id="poste" list="postes" required placeholder="ex. Trésorière" autocomplete="off"><datalist id="postes"></datalist></label>
-      <details id="more"><summary>Pôle et autres rôles (facultatif)</summary>
-      <label class="f">Pôle principal<select id="pole"></select></label>
-      <fieldset><legend>Je fais aussi partie de</legend><div id="autres"></div></fieldset>
-      </details>
+      <fieldset><legend>Mon rôle au club (plusieurs choix possibles)</legend><div id="roles"></div></fieldset>
       <p class="status err" id="err"></p>
       <button class="btn" type="submit" id="send">Valider et envoyer</button>
-      <div class="row"><button class="btn ghost" type="button" id="retake">Reprendre la photo</button><button class="btn ghost" type="button" id="dl">Télécharger</button></div>
+      <div class="row"><button class="btn ghost" type="button" id="retake">Reprendre la photo</button></div>
     </form>
   </section>
 
@@ -93,12 +90,13 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0}
 <script>
 // ====== RÉGLAGES (à modifier par l'organisateur) ======
 const CONFIG = {
-  // Adresse du script Google (voir LISEZMOI.md). Laisser vide pour envoyer via le partage du téléphone.
-  endpoint: '',
+  // Adresse du script Google qui envoie la photo à support@chouetbikeclub.fr (voir LISEZMOI.md).
+  // Tant qu'elle est vide, la page ouvre le menu de partage du téléphone.
+  endpoint: 'https://script.google.com/macros/s/AKfycbzi_znFd4p2srxpS2NSmge3lECsSYllYUBlea0H6b44wCTV1uXjTJ4qhRHWJHrI4z9j1w/exec',
   // Code partagé vérifié par le script Google (évite les envois indésirables).
   code: 'chouette2026',
-  // Adresse affichée si le partage n'est pas possible (email ou numéro WhatsApp).
-  contact: ''
+  // Adresse affichée si le partage du téléphone est utilisé.
+  contact: 'support@chouetbikeclub.fr'
 };
 // ======================================================
 {
@@ -109,18 +107,21 @@ const POLES=[
   {id:'sportive',nom:'Commission sportive',c:'var(--sportive)'},
   {id:'moniteurs',nom:'Moniteurs',c:'var(--moniteurs)'}
 ];
-const POSTES=['Président','Vice-président','Secrétaire','Trésorière','Responsable organisation des événements','Membre du comité','Moniteur'];
+// Rôles proposés (cases à cocher) et pôle associé à chacun
+const ROLES=[
+  {nom:'Président',pole:'bureau'},{nom:'Vice-président',pole:'bureau'},{nom:'Secrétaire',pole:'bureau'},{nom:'Trésorière',pole:'bureau'},
+  {nom:'Responsable organisation des événements',pole:'evenements'},{nom:'Membre du comité',pole:'comite'},
+  {nom:'Commission sportive',pole:'sportive'},{nom:'Moniteur',pole:'moniteurs'}
+];
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let stream=null,src=null,png=null,pngUrl=null;
 
-$('postes').innerHTML=POSTES.map(p=>`<option value="${esc(p)}">`).join('');
-$('pole').innerHTML=POLES.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join('');
-$('autres').innerHTML=POLES.map(p=>`<label class="chk"><input type="checkbox" value="${p.id}"> ${esc(p.nom)}</label>`).join('');
-const color=()=>document.documentElement.style.setProperty('--c',POLES.find(p=>p.id===$('pole').value).c);
-$('pole').addEventListener('change',color);
-$('poste').addEventListener('change',()=>{const f=$('poste').value.toLowerCase();const m=/président|secrétaire|trésori/.test(f)?'bureau':/événement|evenement/.test(f)?'evenements':/comité|comite/.test(f)?'comite':/moniteur|monitrice/.test(f)?'moniteurs':null;if(m){$('pole').value=m;color()}});
+$('roles').innerHTML=ROLES.map((r,i)=>`<label class="chk"><input type="checkbox" value="${i}"> ${esc(r.nom)}</label>`).join('');
+const checked=()=>[...$('roles').querySelectorAll('input:checked')].map(c=>ROLES[+c.value]);
+const color=()=>{const r=checked()[0];document.documentElement.style.setProperty('--c',POLES.find(p=>p.id===(r?r.pole:'bureau')).c)};
+$('roles').addEventListener('change',color);
 $('nom').addEventListener('input',()=>$('cardName').textContent=$('nom').value);
 color();
 
@@ -189,38 +190,37 @@ $('retake').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidd
 // ---------- Envoi ----------
 const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function info(){
-  const pole=$('pole').value;
-  return {nom:$('nom').value.trim(),poste:$('poste').value.trim(),pole,autres:[...$('autres').querySelectorAll('input:checked')].map(c=>c.value).filter(v=>v!==pole)};
+  const rs=checked(),poles=[...new Set(rs.map(r=>r.pole))];
+  const postes=rs.filter(r=>r.pole!=='sportive').map(r=>r.nom);
+  return {nom:$('nom').value.trim(),roles:rs.map(r=>r.nom),poste:(postes.length?postes:rs.map(r=>r.nom)).join(' et '),pole:poles[0],autres:poles.slice(1)};
 }
 // Nom de fichier lisible par le trombinoscope : CBC__Nom__Poste__pole+autres.png
 const fname=d=>`CBC__${slug(d.nom)}__${slug(d.poste)}__${[d.pole,...d.autres].join('+')}.png`;
-function download(d){const a=document.createElement('a');a.href=pngUrl;a.download=fname(d);document.body.appendChild(a);a.click();a.remove()}
-$('dl').addEventListener('click',()=>{const d=info();if(d.nom&&png)download(d)});
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();$('err').textContent='';
-  const d=info();if(!d.nom||!d.poste){$('err').textContent='Indiquez votre nom et votre poste.';return}
+  const d=info();if(!d.nom){$('err').textContent='Indiquez votre prénom et votre nom.';return}
+  if(!d.roles.length){$('err').textContent='Cochez au moins un rôle.';return}
   if(!png){$('err').textContent='La photo n\'est pas prête.';return}
   $('send').disabled=true;
   try{
     if(CONFIG.endpoint){
       await fetch(CONFIG.endpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},
         body:JSON.stringify({...d,code:CONFIG.code,filename:fname(d),image:await b64(png)})});
-      finish('Votre portrait a été envoyé à l\'organisateur.');
+      finish('Votre portrait a été envoyé au club.');
     }else{
       const file=new File([png],fname(d),{type:'image/png'});
       if(navigator.canShare?.({files:[file]})){
-        await navigator.share({files:[file],title:'Portrait CBC',text:`Portrait pour le trombinoscope CBC : ${d.nom}, ${d.poste}`});
-        finish('Vérifiez que le message est bien parti vers l\'organisateur.');
+        await navigator.share({files:[file],title:'Portrait CBC',text:`Portrait pour le trombinoscope CBC : ${d.nom}, ${d.roles.join(', ')}`});
+        finish('Vérifiez que le message est bien parti'+(CONFIG.contact?` vers ${CONFIG.contact}`:'')+'.');
       }else{
-        download(d);
-        finish('Votre portrait a été téléchargé. Envoyez ce fichier à l\'organisateur'+(CONFIG.contact?` : ${CONFIG.contact}`:'')+'.');
+        throw new Error('partage');
       }
     }
   }catch(err){
     if(err?.name==='AbortError'){$('err').textContent='Envoi annulé.'}
-    else $('err').textContent='L\'envoi n\'a pas abouti. Vérifiez votre connexion et réessayez, ou utilisez « Télécharger ».';
+    else $('err').textContent='L\'envoi n\'a pas abouti. Vérifiez votre connexion et réessayez.';
   }finally{$('send').disabled=false}
 });
 function finish(t){$('doneMsg').textContent=t;$('step2').hidden=true;$('step3').hidden=false;window.scrollTo(0,0)}
