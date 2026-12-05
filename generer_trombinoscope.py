@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Génère le trombinoscope du Chouet'Bike Club en PDF.
 
-Usage (depuis le dossier Trombinoscope) :
-    python3 generer_trombinoscope.py                  # photos du sous-dossier Photos
+Usage (depuis le dépôt photomaton-cbc) :
+    python3 generer_trombinoscope.py                  # dossiers Nextcloud par défaut
     python3 generer_trombinoscope.py "chemin/vers/photos"  # autre dossier de photos
     python3 generer_trombinoscope.py "chemin/vers/photos" "chemin/vers/sortie"  # + dossier du PDF
 
 Le script lit toutes les photos nommées par le photomaton
-(CBC__Prenom-Nom__Poste__groupe1+groupe2.png) dans le dossier indiqué (Photos par défaut),
+(CBC__Prenom-Nom__Poste__groupe1+groupe2.png) dans le dossier indiqué (Trombinoscope/Photos sur Nextcloud par défaut),
 et écrit « Trombinoscope Chouet'Bike Club AAAA-MM-JJ.pdf » dans le dossier de sortie
-(par défaut : à côté du script).
+(par défaut : le dossier Trombinoscope sur Nextcloud). Le logo est lu à côté du script.
 Les anciennes versions et les photos originales ne sont jamais modifiées.
 
 Seule dépendance : Pillow  (python3 -m pip install --user Pillow)
@@ -33,7 +33,10 @@ except ImportError:
 # --------------------------------------------------------------------------
 TITRE = "Trombinoscope du Chouet'Bike Club"
 NOM_PDF = "Trombinoscope Chouet'Bike Club"  # suivi de la date du jour
-DOSSIER_PHOTOS = "Photos"     # sous-dossier des photos, à côté du script
+# Dossiers par défaut (si aucun chemin n'est donné sur la ligne de commande)
+DOSSIER_TROMBI = Path("~/Library/CloudStorage/Nextcloud-chouetbikeclub.frama.space-Alexandre/Divers/Trombinoscope").expanduser()
+DOSSIER_PHOTOS = DOSSIER_TROMBI / "Photos"   # photos reçues du photomaton
+DOSSIER_SORTIE = DOSSIER_TROMBI              # où écrire les PDF datés
 LOGO = "logo-cbc.png"          # cherché dans le dossier du script
 DPI = 200                      # qualité d'impression
 
@@ -231,7 +234,7 @@ def generer(dossier, sortie, base):
         ft = police(True, taille)
     d.text((x, y + round(1 * mm)), TITRE, font=ft, fill=ENCRE)
     d.text((x, y + round(13 * mm)),
-           f"{N} personne{'s' if N > 1 else ''} · par ordre alphabétique · {datetime.date.today():%d/%m/%Y}",
+           f"{datetime.date.today():%d/%m/%Y}",
            font=police(False, round(3.6 * mm)), fill=GRIS)
     y += round(28 * mm)
 
@@ -309,10 +312,10 @@ def generer(dossier, sortie, base):
 def main():
     ici = Path(__file__).resolve().parent
     a = argparse.ArgumentParser(description="Génère le trombinoscope du Chouet'Bike Club en PDF.")
-    a.add_argument("photos", nargs="?", type=Path, default=ici / DOSSIER_PHOTOS,
-                   help="dossier des photos (par défaut : Photos/ à côté du script)")
-    a.add_argument("sortie", nargs="?", type=Path, default=ici,
-                   help="dossier où écrire le PDF daté du jour (par défaut : celui du script)")
+    a.add_argument("photos", nargs="?", type=Path, default=DOSSIER_PHOTOS,
+                   help="dossier des photos (par défaut : Trombinoscope/Photos sur Nextcloud)")
+    a.add_argument("sortie", nargs="?", type=Path, default=DOSSIER_SORTIE,
+                   help="dossier où écrire le PDF daté du jour (par défaut : Trombinoscope sur Nextcloud)")
     args = a.parse_args()
     args.photos = args.photos.expanduser().resolve()
     if not args.photos.is_dir():
