@@ -76,7 +76,9 @@ BORD = (227, 230, 235)
 
 # --------------------------------------------------------------------------
 
-MOTIF = re.compile(r"^CBC__(.+?)__(.*?)__([a-z+]+)\.png$", re.I)
+# Format actuel : CBC__Prénom__Nom__Poste__groupes.png ; ancien : CBC__Prénom-Nom__Poste__groupes.png
+MOTIF = re.compile(r"^CBC__(.+?)__(.+?)__(.*?)__([a-z+]+)\.png$", re.I)
+MOTIF_ANCIEN = re.compile(r"^CBC__(.+?)__(.*?)__([a-z+]+)\.png$", re.I)
 
 
 def hex_rgb(h):
@@ -129,13 +131,20 @@ def lire_personnes(dossier, base):
     personnes = []
     for f in sorted(dossier.iterdir()):
         # macOS enregistre les noms de fichiers en NFD (lettre + accent séparés) : on recompose
-        m = MOTIF.match(unicodedata.normalize("NFC", f.name))
-        if not m:
-            continue
-        mots = m.group(1).split("-")
-        prenom, nom = mots[0], " ".join(mots[1:])
-        fonction = fonction_lisible(m.group(2))
-        groupes = [ALIAS.get(g, g) for g in m.group(3).lower().split("+")]
+        nom_f = unicodedata.normalize("NFC", f.name)
+        m = MOTIF.match(nom_f)
+        if m:
+            prenom, nom = m.group(1), m.group(2).replace("-", " ")
+            poste, grp = m.group(3), m.group(4)
+        else:
+            m = MOTIF_ANCIEN.match(nom_f)
+            if not m:
+                continue
+            mots = m.group(1).split("-")
+            prenom, nom = mots[0], " ".join(mots[1:])
+            poste, grp = m.group(2), m.group(3)
+        fonction = fonction_lisible(poste)
+        groupes = [ALIAS.get(g, g) for g in grp.lower().split("+")]
         groupes = [g for g in groupes if g in ids]
         c = corr.get(unicodedata.normalize("NFC", f.name), {})
         prenom = c.get("prenom") or prenom

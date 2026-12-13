@@ -29,10 +29,10 @@ Ce dépôt contient tout le nécessaire pour réaliser le trombinoscope du staff
 
 1. Il ouvre le lien sur son téléphone. La caméra frontale s'ouvre avec un ovale pour cadrer le visage. Il peut aussi choisir une photo existante.
 2. Il prend la photo. **Le fond est supprimé directement sur le téléphone**, avec MediaPipe Selfie Segmentation chargé depuis cdn.jsdelivr.net. La photo n'est envoyée à aucun service de détourage. Si le détourage échoue, la photo garde son fond.
-3. Le portrait s'affiche sur la couleur du pôle. Le membre saisit son **prénom et son nom**, puis coche **un ou plusieurs rôles** : Président, Vice-président, Secrétaire, Trésorière, Responsable organisation des événements, Membre du comité, Commission sportive ou Moniteur.
+3. Le portrait s'affiche sur la couleur du pôle. Le membre saisit son **prénom** et son **nom de famille** dans deux champs séparés, puis coche **un ou plusieurs rôles** : Président, Vice-président, Secrétaire, Trésorière, Responsable organisation des événements, Membre du comité, Commission sportive ou Moniteur.
 4. Il appuie sur **« Valider et envoyer »**. Le portrait part vers le script Google, qui l'envoie par email.
 
-Le fichier envoyé est nommé `CBC__Prenom-Nom__Poste__pole1+pole2.png`, par exemple `CBC__Marie-Dupont__Tresoriere__bureau+sportive.png`. Le script PDF lit ce nom pour récupérer le nom, la fonction et les groupes : **ne renommez pas les fichiers**.
+Le fichier envoyé est nommé `CBC__Prénom__Nom__Poste__pole1+pole2.png` (accents conservés), par exemple `CBC__Hélène__Le-Gall__Tresoriere__bureau+sportive.png`. Le script PDF lit ce nom pour récupérer le prénom, le nom, la fonction et les groupes. Pour corriger une personne, on peut renommer le fichier en respectant ce format. L'ancien format `CBC__Prénom-Nom__Poste__groupes.png` est encore lu (le premier mot est alors pris comme prénom).
 
 ### Réglages
 

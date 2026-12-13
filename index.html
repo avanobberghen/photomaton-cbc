@@ -71,7 +71,8 @@ fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0}
     <div class="card-name" id="cardName"></div>
     <p class="status" id="status"></p>
     <form id="form">
-      <label class="f">Prénom et nom<input type="text" id="nom" required autocomplete="name"></label>
+      <label class="f">Prénom<input type="text" id="prenom" required autocomplete="given-name" placeholder="ex. Véronique"></label>
+      <label class="f">Nom de famille<input type="text" id="nom" required autocomplete="family-name" placeholder="ex. Schlotter"></label>
       <fieldset><legend>Mon rôle au club (plusieurs choix possibles)</legend><div id="roles"></div></fieldset>
       <p class="status err" id="err"></p>
       <button class="btn" type="submit" id="send">Valider et envoyer</button>
@@ -121,7 +122,8 @@ $('roles').innerHTML=ROLES.map((r,i)=>`<label class="chk"><input type="checkbox"
 const checked=()=>[...$('roles').querySelectorAll('input:checked')].map(c=>ROLES[+c.value]);
 const color=()=>{const r=checked()[0];document.documentElement.style.setProperty('--c',POLES.find(p=>p.id===(r?r.pole:'bureau')).c)};
 $('roles').addEventListener('change',color);
-$('nom').addEventListener('input',()=>$('cardName').textContent=$('nom').value);
+const nomComplet=()=>`${$('prenom').value.trim()} ${$('nom').value.trim()}`.trim();
+['prenom','nom'].forEach(id=>$(id).addEventListener('input',()=>$('cardName').textContent=nomComplet()));
 color();
 
 // ---------- Caméra ----------
@@ -190,15 +192,15 @@ const slug=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/
 function info(){
   const rs=checked(),poles=[...new Set(rs.map(r=>r.pole))];
   const postes=rs.filter(r=>r.pole!=='sportive').map(r=>r.nom);
-  return {nom:$('nom').value.trim(),roles:rs.map(r=>r.nom),poste:(postes.length?postes:rs.map(r=>r.nom)).join(' et '),pole:poles[0],autres:poles.slice(1)};
+  return {prenom:$('prenom').value.trim(),nomFamille:$('nom').value.trim(),nom:nomComplet(),roles:rs.map(r=>r.nom),poste:(postes.length?postes:rs.map(r=>r.nom)).join(' et '),pole:poles[0],autres:poles.slice(1)};
 }
-// Nom de fichier lisible par le trombinoscope : CBC__Nom__Poste__pole+autres.png
-const fname=d=>`CBC__${slug(d.nom)}__${slug(d.poste)}__${[d.pole,...d.autres].join('+')}.png`;
+// Nom de fichier lisible par le trombinoscope : CBC__Prénom__Nom__Poste__pole+autres.png
+const fname=d=>`CBC__${slug(d.prenom)}__${slug(d.nomFamille)}__${slug(d.poste)}__${[d.pole,...d.autres].join('+')}.png`;
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();$('err').textContent='';
-  const d=info();if(!d.nom){$('err').textContent='Indiquez votre prénom et votre nom.';return}
+  const d=info();if(!d.prenom||!d.nomFamille){$('err').textContent='Indiquez votre prénom et votre nom de famille.';return}
   if(!d.roles.length){$('err').textContent='Cochez au moins un rôle.';return}
   if(!png){$('err').textContent='La photo n\'est pas prête.';return}
   $('send').disabled=true;
