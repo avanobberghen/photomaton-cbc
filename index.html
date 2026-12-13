@@ -185,7 +185,8 @@ function useImage(img){src=img;$('step1').hidden=true;$('step2').hidden=false;re
 $('retake').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidden=false;openCam()});
 
 // ---------- Envoi ----------
-const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+// Garde les lettres accentuées (NFC) ; seuls espaces et ponctuation deviennent des tirets
+const slug=s=>s.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
 function info(){
   const rs=checked(),poles=[...new Set(rs.map(r=>r.pole))];
   const postes=rs.filter(r=>r.pole!=='sportive').map(r=>r.nom);

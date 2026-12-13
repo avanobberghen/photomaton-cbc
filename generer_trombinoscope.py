@@ -17,6 +17,7 @@ Seule dépendance : Pillow  (python3 -m pip install --user Pillow)
 import argparse
 import csv
 import datetime
+import json
 import math
 import re
 import sys
@@ -46,9 +47,15 @@ GROUPES = [
     ("comite",     "Comité",                      "#7a4bc0"),
     ("evenements", "Organisation des événements", "#d22a6c"),
     ("sportive",   "Commission sportive",         "#14955a"),
-    ("moniteurs",  "Moniteurs",                   "#ee6a1f"),
+    ("moniteurs",  "Moniteurs",                   "#3b82c4"),  # bleu du club, éclairci
 ]
 COULEUR_AUTRE = "#6b7280"
+# couleurs.json (à côté du script), s'il existe, remplace les groupes et couleurs ci-dessus.
+_cfg = Path(__file__).resolve().parent / "couleurs.json"
+if _cfg.exists():
+    _c = json.loads(_cfg.read_text(encoding="utf-8"))
+    GROUPES = [(g["id"], g["nom"], g["couleur"]) for g in _c.get("groupes", [])] or GROUPES
+    COULEUR_AUTRE = _c.get("autre", COULEUR_AUTRE)
 # Anciens groupes encore présents dans les noms de fichiers du photomaton -> groupe actuel
 ALIAS = {"bureau": "comite"}
 
@@ -96,7 +103,8 @@ def police(gras, taille):
 
 def fonction_lisible(slug):
     parts = [p for p in re.split(r"-et-", slug, flags=re.I) if p]
-    noms = [ROLES.get(p.lower(), p.replace("-", " ")) for p in parts]
+    cle = lambda p: unicodedata.normalize("NFD", p.lower()).encode("ascii", "ignore").decode()
+    noms = [ROLES.get(cle(p), p.replace("-", " ")) for p in parts]
     noms = [noms[0]] + [n[0].lower() + n[1:] if n else n for n in noms[1:]] if noms else []
     if len(noms) <= 1:
         return "".join(noms)
@@ -111,7 +119,7 @@ def lire_corrections(dossier):
         with f.open(encoding="utf-8-sig", newline="") as fh:
             for ligne in csv.DictReader(fh, delimiter=";"):
                 if ligne.get("fichier"):
-                    res[ligne["fichier"].strip()] = {k: (v or "").strip() for k, v in ligne.items()}
+                    res[unicodedata.normalize("NFC", ligne["fichier"].strip())] = {k: (v or "").strip() for k, v in ligne.items()}
     return res
 
 
@@ -120,7 +128,8 @@ def lire_personnes(dossier, base):
     ids = {g[0] for g in GROUPES}
     personnes = []
     for f in sorted(dossier.iterdir()):
-        m = MOTIF.match(f.name)
+        # macOS enregistre les noms de fichiers en NFD (lettre + accent séparés) : on recompose
+        m = MOTIF.match(unicodedata.normalize("NFC", f.name))
         if not m:
             continue
         mots = m.group(1).split("-")
@@ -128,7 +137,7 @@ def lire_personnes(dossier, base):
         fonction = fonction_lisible(m.group(2))
         groupes = [ALIAS.get(g, g) for g in m.group(3).lower().split("+")]
         groupes = [g for g in groupes if g in ids]
-        c = corr.get(f.name, {})
+        c = corr.get(unicodedata.normalize("NFC", f.name), {})
         prenom = c.get("prenom") or prenom
         nom = c.get("nom") or nom
         fonction = c.get("fonction") or fonction

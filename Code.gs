@@ -13,7 +13,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents);
     if (CODE && d.code !== CODE) return repondre({ ok: false, erreur: 'code' });
-    const nom = String(d.filename || 'portrait.png').replace(/[^A-Za-z0-9_.+\-]/g, '_').slice(0, 150);
+    const nom = String(d.filename || 'portrait.png').normalize('NFC').replace(/[^\p{L}\p{N}_.+\-]/gu, '_').slice(0, 150);
     const image = Utilities.newBlob(Utilities.base64Decode(d.image), 'image/png', nom);
     if (image.getBytes().length > 8 * 1024 * 1024) return repondre({ ok: false, erreur: 'taille' });
     const roles = (d.roles || []).join(', ');

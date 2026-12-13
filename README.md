@@ -16,6 +16,7 @@ Ce dépôt contient tout le nécessaire pour réaliser le trombinoscope du staff
 | `Code.gs` | Script Google Apps Script (version générique, à renseigner). |
 | `generer_trombinoscope.py` | Génère le PDF du trombinoscope. |
 | `corrections.csv` | (Facultatif) Corrige les noms et fonctions dans le PDF. |
+| `couleurs.json` | Noms, ordre et couleurs des groupes du PDF. |
 | `.gitignore` | Exclut `.DS_Store`, `.venv/` et `__pycache__/`. |
 
 `Code.gs` est une version générique sans information personnelle. La version renseignée (adresse, code) tourne dans le projet Apps Script du compte Google du club (voir l'étape 2).
@@ -137,7 +138,7 @@ Le script crée `Trombinoscope Chouet'Bike Club AAAA-MM-JJ.pdf`. Si un PDF exist
 
 - `TITRE`, `NOM_PDF` : le titre de la page et le nom du fichier.
 - `DOSSIER_TROMBI`, `DOSSIER_PHOTOS`, `DOSSIER_SORTIE` : les dossiers Nextcloud utilisés par défaut.
-- `GROUPES` : les groupes, leur ordre et leurs couleurs. `ALIAS` rattache d'anciens noms de groupes à un groupe actuel (par exemple `bureau` vers `comite`).
+- `GROUPES` : les groupes, leur ordre et leurs couleurs. **Plus simple : modifiez `couleurs.json`** (à côté du script), qui remplace ces valeurs. Chaque groupe a un `id` (celui du nom de fichier du photomaton), un `nom` affiché et une `couleur` au format `#rrggbb` ; `autre` est la couleur utilisée pour une personne sans groupe connu. Relancez ensuite le script. `ALIAS` rattache d'anciens noms de groupes à un groupe actuel (par exemple `bureau` vers `comite`).
 - `ROLES` : la correspondance entre les noms de fichiers sans accents et les libellés affichés.
 - `DPI` : la qualité d'impression (200 par défaut).
 

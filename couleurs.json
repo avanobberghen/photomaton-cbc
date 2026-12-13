@@ -1,0 +1,10 @@
+{
+  "_aide": "Couleurs du trombinoscope PDF. Change les codes #rrggbb ; l'ordre des groupes est celui de la légende et des parts du disque.",
+  "groupes": [
+    {"id": "comite",     "nom": "Comité",                      "couleur": "#7a4bc0"},
+    {"id": "evenements", "nom": "Organisation des événements", "couleur": "#d22a6c"},
+    {"id": "sportive",   "nom": "Commission sportive",         "couleur": "#14955a"},
+    {"id": "moniteurs",  "nom": "Moniteurs",                   "couleur": "#3b82c4"}
+  ],
+  "autre": "#6b7280"
+}
